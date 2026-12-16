@@ -21,43 +21,35 @@ async function start() {
     status.textContent = 'Для скачивания откройте ссылку в актуальном браузере.';
     return;
   }
-  const manifest = await read('manifest.json', 'json');
+  const manifest = await read('manifest.json?v=gallery2', 'json');
   const collection = manifest[id];
   if (!collection) return;
 
-  title.textContent = collection.label;
+  const key = await crypto.subtle.importKey('raw', fromLink(rawKey), 'AES-GCM', false, ['decrypt']);
   if (collection.gallery) {
-    status.textContent = `${collection.count} фотографий · галерея фотографа`;
-    button.textContent = 'Открыть галерею';
-  } else {
-    status.textContent = `50 фотографий · ZIP · ${Math.round(collection.size / 1000000)} МБ`;
+    status.textContent = 'Открываем галерею…';
+    await openPhotoGallery(id, collection, key);
+    return;
   }
+  title.textContent = collection.label;
+  status.textContent = `50 фотографий · ZIP · ${Math.round(collection.size / 1000000)} МБ`;
   button.hidden = false;
   button.addEventListener('click', async () => {
     button.disabled = true;
-    status.textContent = collection.gallery ? 'Открываем галерею…' : 'Загружаем архив…';
+    status.textContent = 'Загружаем архив…';
     try {
-      const key = await crypto.subtle.importKey('raw', fromLink(rawKey), 'AES-GCM', false, ['decrypt']);
       const sealed = new Uint8Array(collection.size);
       let offset = 0;
       for (const part of collection.files) {
         const bytes = new Uint8Array(await read(part, 'arrayBuffer'));
         sealed.set(bytes, offset);
         offset += bytes.length;
-        if (!collection.gallery) status.textContent = `Загружаем архив… ${Math.round(offset / sealed.length * 100)} %`;
+        status.textContent = `Загружаем архив… ${Math.round(offset / sealed.length * 100)} %`;
       }
       if (offset !== sealed.length) throw new Error('Incomplete file');
       const program = {name: 'AES-GCM', iv: sealed.subarray(0, 12),
                        additionalData: new TextEncoder().encode(`photo-collections/v1/${id}`)};
       const contents = await crypto.subtle.decrypt(program, key, sealed.subarray(12));
-      if (collection.gallery) {
-        const address = new URL(new TextDecoder().decode(contents));
-        if (address.origin !== 'https://tanyazhukova.ru' || !address.pathname.startsWith('/disk/')) {
-          throw new Error('Unexpected gallery address');
-        }
-        location.assign(address.href);
-        return;
-      }
       save.href = URL.createObjectURL(new Blob([contents], {type: 'application/zip'}));
       save.download = `${collection.label}.zip`;
       save.hidden = false;
@@ -71,6 +63,6 @@ async function start() {
   });
 }
 
-start().catch(() => {
-  status.textContent = 'Подборка временно недоступна. Попробуйте открыть ссылку ещё раз.';
+start().catch(error => {
+  status.textContent = error.name === 'OperationError' ? 'Проверьте, что ссылка скопирована целиком.' : 'Галерея временно недоступна. Попробуйте открыть ссылку ещё раз.';
 });

@@ -5,18 +5,58 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src blob:; connect-src 'self'; base-uri 'none'; object-src 'none'; form-action 'none'">
   <title>Скачать фотографии</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="download.js" defer></script>
+  <link rel="stylesheet" href="style.css?v=gallery2">
+  <script src="zip-store.js?v=gallery2" defer></script>
+  <script src="gallery.js?v=gallery2" defer></script>
+  <script src="download.js?v=gallery2" defer></script>
 </head>
 <body>
-  <main>
+  <main id="archive" class="archive">
     <h1 id="title">Скачать фотографии</h1>
     <p id="status" aria-live="polite">Откройте полную ссылку на вашу подборку из сообщения.</p>
     <button id="prepare" type="button" hidden>Скачать фотографии</button>
     <a id="save" hidden>Сохранить ZIP</a>
     <noscript><p>Чтобы скачать подборку, включите JavaScript в браузере.</p></noscript>
   </main>
+  <main class="gallery" id="gallery" hidden>
+    <header class="gallery-header">
+      <div>
+        <h1 id="gallery-title"></h1>
+        <p id="gallery-count" class="muted"></p>
+      </div>
+      <details class="bulk" id="bulk">
+        <summary>Скачать раздел</summary>
+        <div class="bulk-panel">
+          <div class="bulk-parts" id="bulk-parts"></div>
+          <p role="status" id="bulk-status" hidden></p>
+          <a class="control" id="bulk-save" hidden>Сохранить ZIP</a>
+        </div>
+      </details>
+    </header>
+    <div class="photo-grid" id="photo-grid" aria-label="Фотографии"></div>
+    <footer class="gallery-footer" id="gallery-footer">
+      <p class="muted" id="gallery-progress" role="status"></p>
+      <button class="control" type="button" id="load-more">Показать ещё</button>
+    </footer>
+  </main>
+  <dialog class="viewer" id="viewer" aria-label="Просмотр фотографии">
+    <div class="viewer-header">
+      <p class="viewer-count" id="viewer-count"></p>
+      <button class="viewer-icon" id="viewer-close" type="button" aria-label="Закрыть" autofocus>×</button>
+    </div>
+    <div class="viewer-frame" id="viewer-frame">
+      <button class="viewer-arrow" id="viewer-previous" type="button" aria-label="Предыдущее фото">‹</button>
+      <div class="viewer-media">
+        <p role="status" id="viewer-status"></p>
+        <img id="viewer-image" alt="" hidden>
+      </div>
+      <button class="viewer-arrow" id="viewer-next" type="button" aria-label="Следующее фото">›</button>
+    </div>
+    <footer class="viewer-footer">
+      <a class="control" id="viewer-save" hidden>Скачать фото</a>
+    </footer>
+  </dialog>
 </body>
 </html>
